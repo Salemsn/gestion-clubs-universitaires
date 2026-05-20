@@ -1,0 +1,183 @@
+@model club.ViewModels.ModifierProfilViewModel
+@using club.Models
+@{
+    ViewData["Title"] = "Mon profil";
+    var initiales  = (Model.Prenom.Length > 0 ? Model.Prenom[0].ToString() : "") +
+                     (Model.Nom.Length > 0    ? Model.Nom[0].ToString()    : "");
+    var mesBadges  = ViewBag.MesBadges as List<club.Models.BadgeUtilisateur> ?? new List<club.Models.BadgeUtilisateur>();
+}
+
+<h2 class="mb-4"><i class="bi bi-person-circle me-2"></i>Mon profil</h2>
+
+<form asp-action="MonProfil" method="post" enctype="multipart/form-data">
+    @Html.AntiForgeryToken()
+    <div class="row g-4">
+
+        @* Card 1 : Photo de profil *@
+        <div class="col-12 col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-primary text-white">
+                    <i class="bi bi-image me-1"></i>Photo de profil
+                </div>
+                <div class="card-body text-center">
+                    @if (!string.IsNullOrEmpty(Model.PhotoActuelle))
+                    {
+                        <img src="/images/profils/@Model.PhotoActuelle"
+                             alt="Photo de profil"
+                             class="rounded-circle mb-3 border"
+                             style="width:120px;height:120px;object-fit:cover;" />
+                    }
+                    else
+                    {
+                        <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center
+                                    justify-content-center mb-3 fs-2 fw-bold"
+                             style="width:120px;height:120px;">
+                            @initiales.ToUpper()
+                        </div>
+                    }
+
+                    <div class="mb-2">
+                        <label asp-for="PhotoFichier" class="form-label fw-semibold d-block">
+                            <i class="bi bi-upload me-1"></i>Changer la photo
+                        </label>
+                        <input asp-for="PhotoFichier" type="file" class="form-control form-control-sm"
+                               accept=".jpg,.jpeg,.png,.webp" />
+                        <span asp-validation-for="PhotoFichier" class="text-danger small"></span>
+                        <div class="form-text">JPG, PNG ou WebP · max 5 Mo</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-8">
+            <div class="row g-4">
+
+                @* Card 2 : Informations personnelles *@
+                <div class="col-12">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white">
+                            <i class="bi bi-person-lines-fill me-1"></i>Informations personnelles
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label asp-for="Prenom" class="form-label fw-semibold"></label>
+                                    <input asp-for="Prenom" class="form-control" />
+                                    <span asp-validation-for="Prenom" class="text-danger small"></span>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label asp-for="Nom" class="form-label fw-semibold"></label>
+                                    <input asp-for="Nom" class="form-control" />
+                                    <span asp-validation-for="Nom" class="text-danger small"></span>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label fw-semibold">Email</label>
+                                    <input type="email" value="@User.Identity!.Name" class="form-control bg-light" readonly />
+                                    <div class="form-text">L'email ne peut pas être modifié.</div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label asp-for="Telephone" class="form-label fw-semibold"></label>
+                                    <input asp-for="Telephone" class="form-control" placeholder="ex : 06 12 34 56 78" />
+                                    <span asp-validation-for="Telephone" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Adresse" class="form-label fw-semibold"></label>
+                                    <input asp-for="Adresse" class="form-control" placeholder="ex : 12 rue de la Paix, 75001 Paris" />
+                                    <span asp-validation-for="Adresse" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                @* Card 3 : Changer le mot de passe *@
+                <div class="col-12">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white">
+                            <i class="bi bi-key-fill me-1"></i>Changer le mot de passe
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted small mb-3">
+                                Laissez ces champs vides si vous ne souhaitez pas changer votre mot de passe.
+                            </p>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label asp-for="AncienMotDePasse" class="form-label fw-semibold"></label>
+                                    <input asp-for="AncienMotDePasse" class="form-control"
+                                           autocomplete="current-password" />
+                                    <span asp-validation-for="AncienMotDePasse" class="text-danger small"></span>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label asp-for="NouveauMotDePasse" class="form-label fw-semibold"></label>
+                                    <input asp-for="NouveauMotDePasse" class="form-control"
+                                           autocomplete="new-password" />
+                                    <span asp-validation-for="NouveauMotDePasse" class="text-danger small"></span>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label asp-for="ConfirmationNouveauMotDePasse" class="form-label fw-semibold"></label>
+                                    <input asp-for="ConfirmationNouveauMotDePasse" class="form-control"
+                                           autocomplete="new-password" />
+                                    <span asp-validation-for="ConfirmationNouveauMotDePasse" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-floppy-fill me-1"></i>Enregistrer les modifications
+        </button>
+    </div>
+</form>
+
+@* ── Section Mes badges ── *@
+<div class="card shadow-sm mt-5">
+    <div class="card-header bg-warning bg-opacity-25 fw-semibold">
+        <i class="bi bi-trophy-fill me-2 text-warning"></i>Mes badges
+        <span class="badge bg-secondary ms-2">@mesBadges.Count</span>
+    </div>
+    <div class="card-body">
+        @if (!mesBadges.Any())
+        {
+            <div class="text-muted text-center py-3">
+                <i class="bi bi-star fs-2 d-block mb-2 text-secondary"></i>
+                Participez à des clubs et événements pour obtenir des badges !
+            </div>
+        }
+        else
+        {
+            <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-3">
+                @foreach (var bu in mesBadges)
+                {
+                    <div class="col text-center"
+                         data-bs-toggle="tooltip"
+                         data-bs-placement="top"
+                         title="@bu.Badge.Description — Obtenu le @bu.DateObtention.ToString("dd/MM/yyyy")">
+                        <div class="card border-0 h-100 py-3 shadow-sm"
+                             style="background: linear-gradient(135deg,rgba(0,0,0,.04),rgba(0,0,0,.01));">
+                            <i class="bi @bu.Badge.Icone fs-1 text-@bu.Badge.Couleur d-block mb-1"></i>
+                            <div class="fw-semibold small">@bu.Badge.Nom</div>
+                            <div class="text-muted" style="font-size:.7rem;">
+                                @bu.DateObtention.ToString("dd/MM/yyyy")
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+<script>
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function(el) {
+        new bootstrap.Tooltip(el);
+    });
+</script>
+}

@@ -1,0 +1,157 @@
+@model IEnumerable<club.Models.Feedback>
+@{
+    ViewData["Title"] = "Feedbacks des membres";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-chat-square-text me-2 text-primary"></i>Feedbacks des membres</h2>
+    <span class="badge bg-secondary fs-6">@Model.Count() feedback(s)</span>
+</div>
+
+@* Filtres *@
+<div class="row g-2 mb-3">
+    <div class="col-md-6">
+        <input id="rechercheNom" type="search" class="form-control"
+               placeholder="Rechercher par nom de membre…" autocomplete="off" />
+    </div>
+    <div class="col-md-3">
+        <select id="filtreType" class="form-select">
+            <option value="">Tous les types</option>
+            <option value="general">Général</option>
+            <option value="club">Club</option>
+            <option value="evenement">Événement</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select id="filtreStatut" class="form-select">
+            <option value="">Tous les statuts</option>
+            <option value="lu">Lu</option>
+            <option value="nonlu">Non lu</option>
+        </select>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-2"></i>Aucun feedback reçu pour le moment.
+    </div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table id="tableFeedbacks" class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Membre</th>
+                        <th>Type</th>
+                        <th>Message</th>
+                        <th>Note</th>
+                        <th>Date</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var f in Model)
+                    {
+                        <tr data-nom="@f.Utilisateur.Prenom.ToLower() @f.Utilisateur.Nom.ToLower()"
+                            data-type="@f.Type"
+                            data-statut="@(f.EstLu ? "lu" : "nonlu")">
+                            <td class="fw-semibold">
+                                <i class="bi bi-person-circle me-1 text-muted"></i>
+                                @f.Utilisateur.Prenom @f.Utilisateur.Nom
+                            </td>
+                            <td>
+                                @if (f.Type == "evenement")
+                                {
+                                    <span class="badge bg-primary">
+                                        <i class="bi bi-calendar-event me-1"></i>Événement
+                                    </span>
+                                    @if (f.Evenement != null)
+                                    {
+                                        <div class="text-muted small mt-1">@f.Evenement.Titre</div>
+                                    }
+                                }
+                                else if (f.Type == "club")
+                                {
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-people me-1"></i>Club
+                                    </span>
+                                    @if (f.Club != null)
+                                    {
+                                        <div class="text-muted small mt-1">@f.Club.Nom</div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">
+                                        <i class="bi bi-chat me-1"></i>Général
+                                    </span>
+                                }
+                            </td>
+                            <td style="max-width:300px;">
+                                <span class="d-inline-block text-truncate" style="max-width:280px;"
+                                      title="@f.Message">
+                                    @f.Message
+                                </span>
+                            </td>
+                            <td>
+                                <span class="text-warning">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        <i class="bi @(i <= f.Note ? "bi-star-fill" : "bi-star") small"></i>
+                                    }
+                                </span>
+                                <span class="text-muted small">@f.Note/5</span>
+                            </td>
+                            <td class="text-muted small">@f.DateEnvoi.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                @if (f.EstLu)
+                                {
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-check-circle me-1"></i>Lu
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">
+                                        <i class="bi bi-envelope me-1"></i>Non lu
+                                    </span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+(function () {
+    const rows = document.querySelectorAll('#tableFeedbacks tbody tr');
+    const inputNom = document.getElementById('rechercheNom');
+    const selectType = document.getElementById('filtreType');
+    const selectStatut = document.getElementById('filtreStatut');
+
+    function filtrer() {
+        const nom = inputNom ? inputNom.value.toLowerCase().trim() : '';
+        const type = selectType ? selectType.value : '';
+        const statut = selectStatut ? selectStatut.value : '';
+
+        rows.forEach(function (row) {
+            const matchNom = row.dataset.nom.includes(nom);
+            const matchType = !type || row.dataset.type === type;
+            const matchStatut = !statut || row.dataset.statut === statut;
+            row.style.display = matchNom && matchType && matchStatut ? '' : 'none';
+        });
+    }
+
+    if (inputNom) inputNom.addEventListener('input', filtrer);
+    if (selectType) selectType.addEventListener('change', filtrer);
+    if (selectStatut) selectStatut.addEventListener('change', filtrer);
+})();
+</script>
+}

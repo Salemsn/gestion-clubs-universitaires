@@ -1,0 +1,71 @@
+@model club.Models.Evenement
+@{
+    ViewData["Title"] = "Nouvel événement";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="card-title mb-4">
+                    <i class="bi bi-calendar-plus me-2 text-primary"></i>Nouvel événement
+                </h2>
+
+                <form asp-action="Creer" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Titre" class="form-label"></label>
+                        <input asp-for="Titre" class="form-control" placeholder="Titre de l'événement" autofocus />
+                        <span asp-validation-for="Titre" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3"
+                                  placeholder="Description de l'événement..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Date" class="form-label"></label>
+                            <input asp-for="Date" type="datetime-local" class="form-control" />
+                            <span asp-validation-for="Date" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="CapaciteMax" class="form-label"></label>
+                            <input asp-for="CapaciteMax" class="form-control" placeholder="ex: 50" />
+                            <span asp-validation-for="CapaciteMax" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Lieu" class="form-label"></label>
+                        <input asp-for="Lieu" class="form-control" placeholder="Salle, bâtiment..." />
+                        <span asp-validation-for="Lieu" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="ClubId" class="form-label">Club organisateur</label>
+                        <select asp-for="ClubId" asp-items="ViewBag.Clubs" class="form-select">
+                            <option value="">— Choisir un club —</option>
+                        </select>
+                        <span asp-validation-for="ClubId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i>Créer
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

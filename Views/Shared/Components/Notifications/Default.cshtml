@@ -1,0 +1,96 @@
+@model List<club.Models.Notification>
+@{
+    int nonLues = ViewBag.NonLuesCount ?? 0;
+}
+
+<li class="nav-item dropdown me-2">
+    <a class="nav-link text-white position-relative"
+       href="#"
+       id="dropdownNotifications"
+       role="button"
+       data-bs-toggle="dropdown"
+       aria-expanded="false">
+        <i class="bi bi-bell-fill fs-5"></i>
+        @if (nonLues > 0)
+        {
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                  style="font-size:0.65rem;">
+                @(nonLues > 9 ? "9+" : nonLues.ToString())
+            </span>
+        }
+    </a>
+
+    <ul class="dropdown-menu dropdown-menu-end shadow" style="min-width:320px;max-width:360px;z-index:9999!important;position:absolute!important;"
+        aria-labelledby="dropdownNotifications">
+
+        <li class="dropdown-header d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+            <span class="fw-semibold">
+                <i class="bi bi-bell me-1"></i>Notifications
+                @if (nonLues > 0)
+                {
+                    <span class="badge bg-primary ms-1">@nonLues non lue(s)</span>
+                }
+            </span>
+            <a asp-controller="Notifications" asp-action="Index"
+               class="text-primary small text-decoration-none">Voir tout</a>
+        </li>
+
+        @if (!Model.Any())
+        {
+            <li class="dropdown-item-text text-muted small text-center py-3">
+                <i class="bi bi-bell-slash me-1"></i>Aucune notification
+            </li>
+        }
+        else
+        {
+            @foreach (var n in Model)
+            {
+                var bgItem    = n.IsRead ? "" : "bg-primary bg-opacity-10";
+                var iconClass = n.Type switch {
+                    "evenement" => "bi-calendar-event text-primary",
+                    "club"      => "bi-people-fill text-success",
+                    "systeme"   => "bi-info-circle text-info",
+                    _           => "bi-bell text-secondary"
+                };
+
+                <li>
+                    <div class="dropdown-item @bgItem py-2 d-flex gap-2 align-items-start"
+                         style="white-space:normal;cursor:default;">
+                        <i class="bi @iconClass flex-shrink-0 mt-1"></i>
+                        <div class="flex-grow-1 overflow-hidden">
+                            <p class="mb-0 small @(n.IsRead ? "" : "fw-semibold") text-truncate"
+                               style="max-width:220px;" title="@n.Message">@n.Message</p>
+                            <div class="d-flex align-items-center gap-2 mt-1">
+                                <small class="text-muted">@n.CreatedAt.ToString("dd/MM HH:mm")</small>
+                                @if (!n.IsRead)
+                                {
+                                    <span class="badge bg-primary" style="font-size:0.6rem;">Non lu</span>
+                                }
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(n.Lien))
+                        {
+                            <form asp-controller="Notifications" asp-action="MarquerLue"
+                                  method="post" class="flex-shrink-0">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id"   value="@n.Id" />
+                                <input type="hidden" name="lien" value="@n.Lien" />
+                                <button type="submit" class="btn btn-link btn-sm p-0 text-primary">
+                                    <i class="bi bi-arrow-right-circle-fill fs-6"></i>
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </li>
+                <li><hr class="dropdown-divider my-0"></li>
+            }
+        }
+
+        <li class="px-3 py-2 d-flex justify-content-between border-top">
+            <a asp-controller="Notifications" asp-action="Index"
+               class="btn btn-outline-primary btn-sm w-100">
+                <i class="bi bi-list-ul me-1"></i>Toutes mes notifications
+            </a>
+        </li>
+    </ul>
+</li>

@@ -1,0 +1,258 @@
+@using club.Models
+@{
+    ViewData["Title"] = "Accueil";
+    var prochainEvenements = ViewBag.ProchainEvenements as List<Evenement> ?? new List<Evenement>();
+}
+
+@* ── Hero avec vidéo en arrière-plan ── *@
+<style>
+    .hero-section {
+        position: relative;
+        height: 92vh;
+        min-height: 560px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        margin: -24px -12px 0;
+        border-radius: 0 0 32px 32px;
+    }
+    .hero-video {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        min-width: 100%; min-height: 100%;
+        width: auto; height: auto;
+        z-index: 0;
+        object-fit: cover;
+    }
+    .hero-overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, rgba(108,99,255,0.88) 0%, rgba(62,207,207,0.78) 100%);
+        z-index: 1;
+    }
+    .hero-content {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        color: white;
+        padding: 40px 20px;
+        max-width: 760px;
+    }
+    .hero-title {
+        font-size: clamp(2rem, 5vw, 3.8rem);
+        font-weight: 800;
+        text-shadow: 2px 4px 20px rgba(0,0,0,0.25);
+        margin-bottom: 20px;
+        animation: fadeInDown 0.9s ease both;
+    }
+    .hero-subtitle {
+        font-size: clamp(1rem, 2vw, 1.25rem);
+        opacity: 0.92;
+        margin-bottom: 40px;
+        animation: fadeInUp 0.9s ease 0.25s both;
+    }
+    .hero-buttons { animation: fadeInUp 0.9s ease 0.5s both; }
+    .hero-btn {
+        display: inline-block;
+        padding: 15px 40px;
+        border-radius: 50px;
+        font-size: 1.05rem;
+        font-weight: 700;
+        margin: 8px;
+        transition: all 0.3s;
+        text-decoration: none;
+        cursor: pointer;
+    }
+    .hero-btn-primary { background: white; color: #6C63FF; border: none; }
+    .hero-btn-primary:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,0.25); color: #6C63FF; }
+    .hero-btn-secondary { background: transparent; color: white; border: 2px solid white; }
+    .hero-btn-secondary:hover { background: white; color: #6C63FF; transform: translateY(-4px); }
+    .scroll-hint {
+        position: absolute;
+        bottom: 28px; left: 50%;
+        transform: translateX(-50%);
+        z-index: 2;
+        color: rgba(255,255,255,0.7);
+        animation: bounce 2s infinite;
+        font-size: 1.6rem;
+    }
+    @@keyframes fadeInDown {
+        from { opacity: 0; transform: translateY(-30px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    @@keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    @@keyframes bounce {
+        0%,100% { transform: translateX(-50%) translateY(0); }
+        50%      { transform: translateX(-50%) translateY(8px); }
+    }
+    .stats-bar {
+        background: white;
+        border-radius: 24px;
+        padding: 36px 0;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+        margin: 32px 0;
+    }
+    .stat-number {
+        font-size: 2.8rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #6C63FF, #3ECFCF);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        line-height: 1;
+    }
+    .stat-label { color: #888; font-size: 0.9rem; margin-top: 6px; }
+    .features-section { padding: 20px 0 60px; }
+    .feature-card {
+        border-radius: 20px;
+        padding: 40px 28px;
+        text-align: center;
+        background: white;
+        height: 100%;
+    }
+    .feature-icon {
+        width: 76px; height: 76px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #6C63FF, #3ECFCF);
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 20px;
+        font-size: 2rem; color: white;
+        box-shadow: 0 8px 20px rgba(108,99,255,0.3);
+    }
+</style>
+
+<div class="hero-section">
+    <video class="hero-video" autoplay muted loop playsinline>
+        <source src="https://assets.mixkit.co/videos/preview/mixkit-students-in-a-college-hallway-4767-large.mp4" type="video/mp4" />
+        <source src="https://assets.mixkit.co/videos/preview/mixkit-group-of-friends-partying-happily-4640-large.mp4" type="video/mp4" />
+    </video>
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+        <h1 class="hero-title">
+            <i class="bi bi-mortarboard-fill me-2"></i>Bienvenue sur la plateforme des Clubs Étudiants
+        </h1>
+        <p class="hero-subtitle">
+            Rejoignez des clubs, participez à des événements et vivez une expérience universitaire unique
+        </p>
+        <div class="hero-buttons">
+            @if (User.Identity!.IsAuthenticated)
+            {
+                <a href="/Clubs" class="hero-btn hero-btn-primary">
+                    <i class="bi bi-people-fill me-2"></i>Voir les clubs
+                </a>
+                <a href="/Evenements" class="hero-btn hero-btn-secondary">
+                    <i class="bi bi-calendar-event me-2"></i>Voir les événements
+                </a>
+            }
+            else
+            {
+                <a href="/Account/Inscription" class="hero-btn hero-btn-primary">
+                    <i class="bi bi-person-plus me-2"></i>Rejoindre maintenant
+                </a>
+                <a href="/Account/Connexion" class="hero-btn hero-btn-secondary">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Se connecter
+                </a>
+            }
+        </div>
+    </div>
+    <div class="scroll-hint">
+        <i class="bi bi-chevron-double-down"></i>
+    </div>
+</div>
+
+@* ── Barre de statistiques ── *@
+<div class="stats-bar">
+    <div class="container">
+        <div class="row g-0 text-center">
+            <div class="col-6 col-md-3 border-end">
+                <div class="stat-number">@ViewBag.TotalClubs</div>
+                <div class="stat-label">Clubs actifs</div>
+            </div>
+            <div class="col-6 col-md-3 border-end">
+                <div class="stat-number">@ViewBag.TotalMembres</div>
+                <div class="stat-label">Membres inscrits</div>
+            </div>
+            <div class="col-6 col-md-3 border-end">
+                <div class="stat-number">@ViewBag.TotalEvenements</div>
+                <div class="stat-label">Événements organisés</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-number">@ViewBag.TotalParticipations</div>
+                <div class="stat-label">Participations</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ── Pourquoi nous rejoindre ── *@
+<div class="features-section">
+    <div class="container">
+        <h2 class="text-center fw-bold mb-2">Pourquoi nous rejoindre ?</h2>
+        <p class="text-center text-muted mb-5">Une plateforme complète pour enrichir votre vie étudiante</p>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature-card card">
+                    <div class="feature-icon"><i class="bi bi-people-fill"></i></div>
+                    <h4 class="fw-bold mb-3">Rejoindre des clubs</h4>
+                    <p class="text-muted">Découvrez des clubs variés et rejoignez des communautés qui partagent vos passions et vos centres d'intérêt.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card card">
+                    <div class="feature-icon"><i class="bi bi-calendar-event"></i></div>
+                    <h4 class="fw-bold mb-3">Participer aux événements</h4>
+                    <p class="text-muted">Inscrivez-vous aux événements organisés par les clubs et obtenez votre QR code de participation.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card card">
+                    <div class="feature-icon"><i class="bi bi-trophy-fill"></i></div>
+                    <h4 class="fw-bold mb-3">Gagner des badges</h4>
+                    <p class="text-muted">Participez activement et débloquez des badges exclusifs pour valoriser votre profil étudiant.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ── Prochains événements ── *@
+@if (prochainEvenements.Any())
+{
+    <div class="container pb-5">
+        <h4 class="fw-bold mb-4">
+            <i class="bi bi-calendar-check me-2" style="color:var(--primary);"></i>Prochains événements
+        </h4>
+        <div class="row row-cols-1 row-cols-md-3 g-4">
+            @foreach (var e in prochainEvenements)
+            {
+                <div class="col">
+                    <div class="card h-100">
+                        <div class="card-body p-4">
+                            <span class="badge mb-2" style="background:var(--gradient);">
+                                <i class="bi bi-calendar me-1"></i>@e.Date.ToString("dd MMM yyyy")
+                            </span>
+                            <h6 class="card-title fw-bold mt-2">@e.Titre</h6>
+                            <p class="text-muted small mb-1">
+                                <i class="bi bi-building me-1"></i>@e.Club.Nom
+                            </p>
+                            <p class="text-muted small">
+                                <i class="bi bi-geo-alt me-1"></i>@e.Lieu
+                            </p>
+                        </div>
+                        <div class="card-footer bg-transparent border-0 px-4 pb-4">
+                            <a asp-controller="Evenements" asp-action="Details" asp-route-id="@e.Id"
+                               class="btn btn-primary w-100">
+                                <i class="bi bi-arrow-right me-1"></i>Voir l'événement
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}

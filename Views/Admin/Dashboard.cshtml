@@ -1,0 +1,321 @@
+@{
+    ViewData["Title"] = "Tableau de bord";
+    var clubsAvecMembres  = ViewBag.ClubsAvecMembres  as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var eventsCapacite    = ViewBag.EvenementsCapacite as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var prochainEvts      = ViewBag.ProchainEvenements as List<club.Models.Evenement> ?? new();
+    var derniersMembres   = ViewBag.DerniersMembres    as List<club.Models.Utilisateur> ?? new();
+
+    int totalMembres = 0;
+    foreach (var c in clubsAvecMembres) totalMembres += (int)c.NbMembres;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-bar-chart-fill me-2 text-info"></i>Tableau de bord</h1>
+    <div class="d-flex align-items-center gap-2">
+        <span class="text-muted small">Actualisation dans <strong id="countdown">60</strong>s</span>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-people me-1"></i>Utilisateurs
+        </a>
+    </div>
+</div>
+
+@* ── KPI Cards ── *@
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card text-white bg-primary shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="bi bi-people-fill fs-2"></i>
+                <div>
+                    <div class="fs-3 fw-bold lh-1">@ViewBag.TotalClubs</div>
+                    <div class="small opacity-75">Clubs</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-white bg-success shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="bi bi-person-check-fill fs-2"></i>
+                <div>
+                    <div class="fs-3 fw-bold lh-1">@ViewBag.TotalMembresActifs</div>
+                    <div class="small opacity-75">Membres actifs</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-white bg-info shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="bi bi-calendar-event-fill fs-2"></i>
+                <div>
+                    <div class="fs-3 fw-bold lh-1">@ViewBag.TotalEvenements</div>
+                    <div class="small opacity-75">Événements</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-dark bg-warning shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="bi bi-hourglass-split fs-2"></i>
+                <div>
+                    <div class="fs-3 fw-bold lh-1">@ViewBag.DemandesEnAttente</div>
+                    <div class="small opacity-75">Demandes en attente</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-white bg-secondary shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="bi bi-ticket-perforated-fill fs-2"></i>
+                <div>
+                    <div class="fs-3 fw-bold lh-1">@ViewBag.TotalParticipations</div>
+                    <div class="small opacity-75">Participations</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-white bg-danger shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="bi bi-chat-square-text-fill fs-2"></i>
+                <div>
+                    <div class="fs-3 fw-bold lh-1">@ViewBag.FeedbacksNonLus</div>
+                    <div class="small opacity-75">Feedbacks non lus</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-white shadow-sm h-100" style="background:#6f42c1;">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="bi bi-lock-fill fs-2"></i>
+                <div>
+                    <div class="fs-3 fw-bold lh-1">@ViewBag.MembresBlockes</div>
+                    <div class="small opacity-75">Membres bloqués</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-white bg-dark shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <i class="bi bi-graph-up-arrow fs-2"></i>
+                <div>
+                    <div class="fs-3 fw-bold lh-1">@ViewBag.NouvellesInscriptions7Jours</div>
+                    <div class="small opacity-75">Inscriptions (7 j)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ── Graphiques ── *@
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-bar-chart-fill me-1 text-primary"></i>Membres par club
+            </div>
+            <div class="card-body">
+                <canvas id="chartClubs" height="260"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-people-fill me-1 text-info"></i>Inscrits vs Capacité par événement
+            </div>
+            <div class="card-body">
+                <canvas id="chartEvenements" height="260"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ── Taux de remplissage par club ── *@
+<div class="card shadow-sm mb-4">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-bar-chart-steps me-1 text-success"></i>Taux d'adhésion par club
+    </div>
+    <div class="card-body">
+        @foreach (var c in clubsAvecMembres)
+        {
+            int nb   = (int)c.NbMembres;
+            int pct  = totalMembres > 0 ? (int)Math.Round(nb * 100.0 / totalMembres) : 0;
+            <div class="mb-2">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="fw-semibold">@c.Nom</span>
+                    <span class="text-muted">@nb membre(s) — @pct%</span>
+                </div>
+                <div class="progress" style="height:10px;">
+                    <div class="progress-bar bg-success" style="width:@pct%;"></div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@* ── Tables côte à côte ── *@
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-calendar2-event-fill me-1 text-info"></i>5 prochains événements
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Titre</th>
+                            <th>Club</th>
+                            <th>Date</th>
+                            <th>Places</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!prochainEvts.Any())
+                        {
+                            <tr><td colspan="4" class="text-muted text-center py-3">Aucun événement à venir</td></tr>
+                        }
+                        @foreach (var e in prochainEvts)
+                        {
+                            var inscrits = e.Inscriptions.Count(i => i.Statut == club.Models.StatutInscription.Confirmee);
+                            var restants = Math.Max(0, e.CapaciteMax - inscrits);
+                            <tr>
+                                <td class="fw-semibold small">@e.Titre</td>
+                                <td class="text-muted small">@e.Club?.Nom</td>
+                                <td class="small">@e.Date.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    @if (restants == 0)
+                                    {
+                                        <span class="badge bg-danger">Complet</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">@restants</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-person-plus-fill me-1 text-success"></i>5 derniers membres inscrits
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Nom</th>
+                            <th>Email</th>
+                            <th>Inscrit le</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!derniersMembres.Any())
+                        {
+                            <tr><td colspan="4" class="text-muted text-center py-3">Aucun membre</td></tr>
+                        }
+                        @foreach (var u in derniersMembres)
+                        {
+                            <tr>
+                                <td class="fw-semibold small">@u.Prenom @u.Nom</td>
+                                <td class="text-muted small">@u.Email</td>
+                                <td class="small">@u.DateCreation.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    @if (u.EstBloque)
+                                    {
+                                        <span class="badge bg-danger">Bloqué</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Actif</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    // ── Graphique membres par club ──
+    var clubLabels  = [@Html.Raw(string.Join(",", clubsAvecMembres.Select(c => $"\"{c.Nom}\"")))];
+    var clubData    = [@Html.Raw(string.Join(",", clubsAvecMembres.Select(c => (int)c.NbMembres)))];
+
+    new Chart(document.getElementById('chartClubs'), {
+        type: 'bar',
+        data: {
+            labels: clubLabels,
+            datasets: [{
+                label: 'Membres',
+                data: clubData,
+                backgroundColor: 'rgba(13,110,253,0.75)',
+                borderRadius: 4
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+
+    // ── Graphique inscrits vs capacité ──
+    var evtLabels   = [@Html.Raw(string.Join(",", eventsCapacite.Select(e => $"\"{e.Titre}\"")))];
+    var evtInscrits = [@Html.Raw(string.Join(",", eventsCapacite.Select(e => (int)e.Inscrits)))];
+    var evtCapacite = [@Html.Raw(string.Join(",", eventsCapacite.Select(e => (int)e.CapaciteMax)))];
+
+    new Chart(document.getElementById('chartEvenements'), {
+        type: 'bar',
+        data: {
+            labels: evtLabels,
+            datasets: [
+                {
+                    label: 'Inscrits',
+                    data: evtInscrits,
+                    backgroundColor: 'rgba(25,135,84,0.75)',
+                    borderRadius: 4
+                },
+                {
+                    label: 'Capacité max',
+                    data: evtCapacite,
+                    backgroundColor: 'rgba(220,53,69,0.4)',
+                    borderRadius: 4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { position: 'top' } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+
+    // ── Compte à rebours + auto-refresh ──
+    var secs = 60;
+    var el   = document.getElementById('countdown');
+    var timer = setInterval(function () {
+        secs--;
+        if (el) el.textContent = secs;
+        if (secs <= 0) { clearInterval(timer); location.reload(); }
+    }, 1000);
+})();
+</script>
+}

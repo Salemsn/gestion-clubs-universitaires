@@ -1,0 +1,142 @@
+@model IEnumerable<club.Models.MembreClub>
+@{
+    ViewData["Title"] = "Demandes d'adhésion";
+    int? clubIdFiltre = ViewBag.ClubIdFiltre;
+    var clubs = (List<club.Models.Club>)ViewBag.Clubs;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>Demandes d'adhésion</h2>
+        <p class="text-muted mb-0">@Model.Count() demande@(Model.Count() != 1 ? "s" : "") en attente</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        &larr; Administration
+    </a>
+</div>
+
+@* Filtre par club *@
+<form method="get" asp-action="GererDemandes" class="d-flex gap-2 mb-4 align-items-center">
+    <select name="clubId" class="form-select" style="max-width:280px;">
+        <option value="">Tous les clubs</option>
+        @foreach (var club in clubs)
+        {
+            if (clubIdFiltre == club.Id)
+            {
+                <option value="@club.Id" selected>@club.Nom</option>
+            }
+            else
+            {
+                <option value="@club.Id">@club.Nom</option>
+            }
+        }
+    </select>
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+    @if (clubIdFiltre.HasValue)
+    {
+        <a asp-action="GererDemandes" class="btn btn-outline-secondary">Réinitialiser</a>
+    }
+</form>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-success">
+        <i class="bi bi-check-circle me-2"></i>Aucune demande en attente.
+    </div>
+}
+else
+{
+    <div class="mb-3">
+        <input id="rechercheDemandes"
+               type="search"
+               class="form-control"
+               placeholder="Rechercher par nom ou prénom…"
+               autocomplete="off" />
+    </div>
+
+    <div class="card shadow-sm p-0" style="overflow:hidden;">
+        <table id="tableDemandes" class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Étudiant</th>
+                    <th>Club</th>
+                    <th>Date de demande</th>
+                    <th style="min-width:320px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model)
+                {
+                    <tr data-search="@(d.Utilisateur.Prenom.ToLower()) @(d.Utilisateur.Nom.ToLower())">
+                        <td class="align-middle fw-semibold">
+                            @d.Utilisateur.Prenom @d.Utilisateur.Nom
+                            <small class="text-muted d-block">@d.Utilisateur.Email</small>
+                        </td>
+                        <td class="align-middle">@d.Club.Nom</td>
+                        <td class="align-middle text-muted small">
+                            @d.DateAdhesion.ToString("dd/MM/yyyy à HH:mm")
+                        </td>
+                        <td class="align-middle">
+                            <div class="d-flex gap-2 flex-wrap">
+
+                                @* Accepter *@
+                                <form asp-action="AccepterDemande" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="utilisateurId" value="@d.UtilisateurId" />
+                                    <input type="hidden" name="clubId"        value="@d.ClubId" />
+                                    <input type="hidden" name="clubIdFiltre"  value="@clubIdFiltre" />
+                                    <button type="submit" class="btn btn-success btn-sm">
+                                        <i class="bi bi-check-lg me-1"></i>Accepter
+                                    </button>
+                                </form>
+
+                                @* Refuser (collapse) *@
+                                <button class="btn btn-outline-danger btn-sm"
+                                        type="button"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#refus-@(d.UtilisateurId.Replace("-",""))-@d.ClubId">
+                                    <i class="bi bi-x-lg me-1"></i>Refuser
+                                </button>
+                            </div>
+
+                            <div class="collapse mt-2"
+                                 id="refus-@(d.UtilisateurId.Replace("-",""))-@d.ClubId">
+                                <form asp-action="RefuserDemande" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="utilisateurId" value="@d.UtilisateurId" />
+                                    <input type="hidden" name="clubId"        value="@d.ClubId" />
+                                    <input type="hidden" name="clubIdFiltre"  value="@clubIdFiltre" />
+                                    <div class="d-flex gap-2">
+                                        <input type="text" name="messageRefus"
+                                               class="form-control form-control-sm"
+                                               placeholder="Motif du refus (optionnel)" />
+                                        <button type="submit" class="btn btn-danger btn-sm text-nowrap">
+                                            Confirmer
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+<script>
+    (function () {
+        const input = document.getElementById('rechercheDemandes');
+        if (!input) return;
+        const rows = document.querySelectorAll('#tableDemandes tbody tr');
+
+        input.addEventListener('input', function () {
+            const val = this.value.toLowerCase().trim();
+            rows.forEach(function (row) {
+                row.style.display = row.dataset.search.includes(val) ? '' : 'none';
+            });
+        });
+    })();
+</script>
+}

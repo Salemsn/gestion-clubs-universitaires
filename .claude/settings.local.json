@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet ef *)",
+      "Bash(dotnet build *)",
+      "Bash(taskkill *)",
+      "Bash(sqlcmd *)",
+      "Bash(cmd *)",
+      "Bash(powershell *)",
+      "Bash(dotnet add *)",
+      "PowerShell(Stop-Process *)",
+      "Bash(Stop-Process -Name \"club\" -Force)"
+    ]
+  }
+}

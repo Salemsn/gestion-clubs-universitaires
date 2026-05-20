@@ -1,0 +1,73 @@
+@model club.Models.Inscription
+@{
+    ViewData["Title"] = "Mon QR Code — " + Model.Evenement.Titre;
+    var culture = new System.Globalization.CultureInfo("fr-FR");
+    var nomFichier = "qrcode-" + Model.Evenement.Titre.Replace(" ", "-").ToLower()
+                     + "-" + (Model.CodeQR ?? "").Substring(0, 8).ToLower() + ".png";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Événements</a></li>
+        <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@Model.EvenementId">@Model.Evenement.Titre</a></li>
+        <li class="breadcrumb-item active">Mon QR Code</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow text-center">
+            <div class="card-header bg-primary text-white py-3">
+                <h4 class="mb-0"><i class="bi bi-qr-code me-2"></i>Mon QR Code d'accès</h4>
+            </div>
+
+            <div class="card-body py-4">
+                <h5 class="fw-bold mb-1">@Model.Evenement.Titre</h5>
+                <p class="text-muted mb-1">
+                    <i class="bi bi-calendar me-1"></i>
+                    @Model.Evenement.Date.ToString("dddd dd MMMM yyyy à HH:mm", culture)
+                </p>
+                <p class="text-muted mb-3">
+                    <i class="bi bi-geo-alt me-1"></i>@Model.Evenement.Lieu
+                </p>
+
+                <hr />
+
+                <p class="mb-1">
+                    <i class="bi bi-person-fill me-1 text-primary"></i>
+                    <strong>@Model.Utilisateur.Prenom @Model.Utilisateur.Nom</strong>
+                </p>
+                <span class="badge bg-success mb-3">
+                    <i class="bi bi-check-circle me-1"></i>Inscription confirmée
+                </span>
+
+                <div class="d-flex justify-content-center my-3">
+                    <img src="data:image/png;base64,@Model.QRCodeImage"
+                         alt="QR Code d'accès"
+                         style="width:300px;height:300px;image-rendering:pixelated;"
+                         class="border rounded p-2" />
+                </div>
+
+                <p class="text-muted small mb-0">
+                    <i class="bi bi-shield-check me-1"></i>Code : <code>@Model.CodeQR</code>
+                </p>
+            </div>
+
+            <div class="card-footer d-flex justify-content-center gap-3 py-3">
+                <a href="data:image/png;base64,@Model.QRCodeImage"
+                   download="@nomFichier"
+                   class="btn btn-primary">
+                    <i class="bi bi-download me-2"></i>Télécharger
+                </a>
+                <button onclick="window.print()" class="btn btn-outline-secondary">
+                    <i class="bi bi-printer me-2"></i>Imprimer
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style media="print">
+    nav, .card-footer, footer, .navbar { display: none !important; }
+    .card { border: none !important; box-shadow: none !important; }
+</style>

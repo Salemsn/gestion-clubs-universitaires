@@ -1,0 +1,274 @@
+@model club.Models.Club
+@using club.Models
+@{
+    ViewData["Title"] = Model.Nom;
+    StatutDemande? statut    = ViewBag.StatutMembership;
+    string? messageRefus     = ViewBag.MessageRefus;
+    var feedbacksClub        = ViewBag.FeedbacksClub as List<club.Models.Feedback> ?? new List<club.Models.Feedback>();
+    var culture              = new System.Globalization.CultureInfo("fr-FR");
+    bool estMembre           = statut == StatutDemande.Accepte;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Clubs</a></li>
+        <li class="breadcrumb-item active">@Model.Nom</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <h2 class="card-title">@Model.Nom</h2>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <div class="d-flex gap-2">
+                            <a asp-action="Modifier" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm">
+                                <i class="bi bi-pencil me-1"></i>Modifier
+                            </a>
+                            <form asp-action="Supprimer" asp-route-id="@Model.Id" method="post"
+                                  onsubmit="return confirm('Supprimer ce club ?')">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-trash me-1"></i>Supprimer
+                                </button>
+                            </form>
+                        </div>
+                    }
+                </div>
+                <p class="text-muted">@(string.IsNullOrEmpty(Model.Description) ? "Aucune description." : Model.Description)</p>
+                <small class="text-muted">
+                    <i class="bi bi-calendar me-1"></i>Créé le @Model.DateCreation.ToShortDateString()
+                </small>
+            </div>
+        </div>
+
+        @* ── Section adhésion ── *@
+        @if (User.Identity!.IsAuthenticated && !User.IsInRole("Admin"))
+        {
+            <div class="mb-4">
+                @switch (statut)
+                {
+                    case null:
+                        <form asp-action="Rejoindre" asp-route-id="@Model.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-person-plus me-2"></i>Rejoindre ce club
+                            </button>
+                        </form>
+                        break;
+
+                    case StatutDemande.EnAttente:
+                        <div class="d-flex align-items-center gap-3 flex-wrap">
+                            <span class="badge rounded-pill fs-6 fw-normal px-3 py-2"
+                                  style="background:#fd7e14; color:#fff;">
+                                <i class="bi bi-hourglass-split me-1"></i>Demande en attente d'approbation
+                            </span>
+                            <form asp-action="Quitter" asp-route-id="@Model.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">Annuler la demande</button>
+                            </form>
+                        </div>
+                        break;
+
+                    case StatutDemande.Accepte:
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="badge rounded-pill fs-6 fw-normal px-3 py-2 bg-success">
+                                <i class="bi bi-check-circle me-1"></i>Membre
+                            </span>
+                            <form asp-action="Quitter" asp-route-id="@Model.Id" method="post"
+                                  onsubmit="return confirm('Quitter ce club ?')">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-person-dash me-1"></i>Quitter le club
+                                </button>
+                            </form>
+                        </div>
+                        break;
+
+                    case StatutDemande.Refuse:
+                        <div>
+                            <span class="badge rounded-pill fs-6 fw-normal px-3 py-2 bg-danger">
+                                <i class="bi bi-x-circle me-1"></i>Demande refusée
+                            </span>
+                            @if (!string.IsNullOrEmpty(messageRefus))
+                            {
+                                <p class="text-muted small mt-1 mb-2">Motif : @messageRefus</p>
+                            }
+                            <form asp-action="Rejoindre" asp-route-id="@Model.Id" method="post" class="mt-2">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-success btn-sm">
+                                    <i class="bi bi-arrow-repeat me-1"></i>Renvoyer une demande
+                                </button>
+                            </form>
+                        </div>
+                        break;
+                }
+            </div>
+        }
+
+        @* ── Événements du club ── *@
+        @if (Model.Evenements.Any())
+        {
+            <h5 class="mb-3"><i class="bi bi-calendar-event me-2"></i>Événements</h5>
+            <ul class="list-group mb-4">
+                @foreach (var e in Model.Evenements.OrderBy(e => e.Date))
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>@e.Titre</strong>
+                            <small class="text-muted ms-2">@e.Date.ToString("dd/MM/yyyy HH:mm")</small>
+                        </div>
+                        <a asp-controller="Evenements" asp-action="Details" asp-route-id="@e.Id"
+                           class="btn btn-outline-primary btn-sm">Voir</a>
+                    </li>
+                }
+            </ul>
+        }
+
+        @* ── Avis des membres ── *@
+        <h5 class="mb-3"><i class="bi bi-star me-2 text-warning"></i>Avis des membres (@feedbacksClub.Count)</h5>
+
+        @if (!feedbacksClub.Any())
+        {
+            <div class="alert alert-light border text-muted small">
+                <i class="bi bi-chat-dots me-2"></i>Aucun avis pour le moment. Soyez le premier à donner votre avis !
+            </div>
+        }
+        else
+        {
+            <div class="d-flex flex-column gap-3 mb-4">
+                @foreach (var fb in feedbacksClub)
+                {
+                    var initiales = ((fb.Utilisateur.Prenom.Length > 0 ? fb.Utilisateur.Prenom[0].ToString() : "")
+                                  + (fb.Utilisateur.Nom.Length > 0    ? fb.Utilisateur.Nom[0].ToString()    : "")).ToUpper();
+                    <div class="card border-0 bg-light">
+                        <div class="card-body py-3">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <span class="rounded-circle bg-primary text-white d-inline-flex align-items-center
+                                             justify-content-center fw-bold flex-shrink-0"
+                                      style="width:36px;height:36px;font-size:0.8rem;">@initiales</span>
+                                <div>
+                                    <div class="fw-semibold small">@fb.Utilisateur.Prenom @fb.Utilisateur.Nom</div>
+                                    <div class="text-muted" style="font-size:0.75rem;">
+                                        @fb.DateEnvoi.ToString("dddd dd MMMM yyyy à HH:mm", culture)
+                                    </div>
+                                </div>
+                                <div class="ms-auto text-warning">
+                                    @for (int s = 1; s <= 5; s++)
+                                    {
+                                        <i class="bi @(s <= fb.Note ? "bi-star-fill" : "bi-star")"></i>
+                                    }
+                                </div>
+                            </div>
+                            <p class="mb-0 small" style="white-space:pre-wrap;">@fb.Message</p>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @* ── Formulaire feedback rapide (membres acceptés uniquement) ── *@
+        @if (User.Identity!.IsAuthenticated && !User.IsInRole("Admin") && estMembre)
+        {
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white fw-semibold">
+                    <i class="bi bi-pencil-square me-2 text-primary"></i>Donner mon avis
+                </div>
+                <div class="card-body">
+                    <form asp-controller="Feedback" asp-action="Envoyer" method="post" id="formAvisClub">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="Type"   value="club" />
+                        <input type="hidden" name="ClubId" value="@Model.Id" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Note</label>
+                            <div class="d-flex gap-2" id="etoilesClub">
+                                @for (int s = 1; s <= 5; s++)
+                                {
+                                    <i class="bi bi-star etoile-club fs-3 text-warning"
+                                       style="cursor:pointer;" data-valeur="@s"></i>
+                                }
+                            </div>
+                            <input type="hidden" name="Note" id="noteClub" value="5" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Votre message</label>
+                            <textarea name="Message" class="form-control" rows="3"
+                                      placeholder="Partagez votre expérience avec ce club…" required></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send me-2"></i>Envoyer un avis
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <i class="bi bi-people-fill me-2"></i>
+                Membres (@Model.Membres.Count(m => m.Statut == StatutDemande.Accepte))
+            </div>
+            <div class="px-3 pt-3">
+                <input type="text" id="rechercheMembers" class="form-control mb-2"
+                       placeholder="Rechercher un membre..." autocomplete="off" />
+            </div>
+            <ul class="list-group list-group-flush">
+                @foreach (var membre in Model.Membres.Where(m => m.Statut == StatutDemande.Accepte))
+                {
+                    <li class="list-group-item membre-item"
+                        data-nom="@membre.Utilisateur.Prenom @membre.Utilisateur.Nom">
+                        <i class="bi bi-person me-2 text-muted"></i>
+                        @membre.Utilisateur.Prenom @membre.Utilisateur.Nom
+                    </li>
+                }
+                @if (!Model.Membres.Any(m => m.Statut == StatutDemande.Accepte))
+                {
+                    <li class="list-group-item text-muted">Aucun membre accepté pour l'instant.</li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    document.getElementById('rechercheMembers').addEventListener('input', function() {
+        var val = this.value.toLowerCase();
+        document.querySelectorAll('.membre-item').forEach(function(el) {
+            el.style.display = el.dataset.nom.toLowerCase().includes(val) ? '' : 'none';
+        });
+    });
+
+    // Étoiles formulaire rapide club
+    var etoilesClub = document.querySelectorAll('.etoile-club');
+    var noteClub    = document.getElementById('noteClub');
+    if (etoilesClub.length && noteClub) {
+        function majEtoilesClub(v) {
+            etoilesClub.forEach(function(e) {
+                var val = parseInt(e.dataset.valeur);
+                e.classList.toggle('bi-star-fill', val <= v);
+                e.classList.toggle('bi-star', val > v);
+            });
+        }
+        majEtoilesClub(5);
+        etoilesClub.forEach(function(e) {
+            e.addEventListener('click', function() {
+                noteClub.value = this.dataset.valeur;
+                majEtoilesClub(parseInt(this.dataset.valeur));
+            });
+            e.addEventListener('mouseover', function() { majEtoilesClub(parseInt(this.dataset.valeur)); });
+            e.addEventListener('mouseout',  function() { majEtoilesClub(parseInt(noteClub.value)); });
+        });
+    }
+})();
+</script>
+}

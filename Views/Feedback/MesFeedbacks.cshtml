@@ -1,0 +1,90 @@
+@model IEnumerable<club.Models.Feedback>
+@{
+    ViewData["Title"] = "Mes feedbacks";
+    var culture = new System.Globalization.CultureInfo("fr-FR");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-chat-square-text me-2 text-primary"></i>Mes feedbacks</h2>
+    <a asp-action="Envoyer" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i>Nouveau feedback
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info d-flex align-items-center gap-2">
+        <i class="bi bi-info-circle-fill fs-5"></i>
+        <span>
+            Vous n'avez pas encore envoyé de feedback.
+            <a asp-action="Envoyer" class="alert-link ms-1">Envoyer votre premier feedback</a>
+        </span>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var f in Model)
+        {
+            @* Couleurs selon type *@
+            var (typeBadgeCss, typeIcone, typeLabel) = f.Type switch {
+                "evenement" => ("bg-primary", "bi-calendar-event", "Événement"),
+                "club"      => ("bg-success",  "bi-people-fill",   "Club"),
+                _           => ("bg-secondary", "bi-chat-dots",     "Général")
+            };
+
+            <div class="card shadow-sm border-0">
+                @* En-tête colorée *@
+                <div class="card-header d-flex justify-content-between align-items-center py-2 bg-light border-bottom">
+                    <span class="badge @typeBadgeCss fs-6 fw-normal px-3 py-2">
+                        <i class="bi @typeIcone me-1"></i>@typeLabel
+                        @if (f.Type == "evenement" && f.Evenement != null)
+                        {
+                            <span class="fw-semibold ms-1">— @f.Evenement.Titre</span>
+                        }
+                        @if (f.Type == "club" && f.Club != null)
+                        {
+                            <span class="fw-semibold ms-1">— @f.Club.Nom</span>
+                        }
+                    </span>
+
+                    @* Statut lecture *@
+                    @if (f.EstLu)
+                    {
+                        <span class="badge rounded-pill bg-success px-3 py-2">
+                            <i class="bi bi-check-circle-fill me-1"></i>Lu par l'admin
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge rounded-pill bg-warning text-dark px-3 py-2">
+                            <i class="bi bi-hourglass-split me-1"></i>En attente de lecture
+                        </span>
+                    }
+                </div>
+
+                <div class="card-body py-3">
+                    @* Message complet *@
+                    <p class="mb-3 lh-base" style="white-space:pre-wrap;">@f.Message</p>
+
+                    <div class="d-flex flex-wrap gap-4 align-items-center">
+                        @* Note en étoiles *@
+                        <div class="d-flex align-items-center gap-1">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                <i class="bi @(i <= f.Note ? "bi-star-fill text-warning" : "bi-star text-muted") fs-5"></i>
+                            }
+                            <span class="text-muted small ms-1">@f.Note / 5</span>
+                        </div>
+
+                        @* Date *@
+                        <span class="text-muted small">
+                            <i class="bi bi-send me-1"></i>
+                            Envoyé le @f.DateEnvoi.ToString("dddd dd MMMM yyyy à HH:mm", culture)
+                        </span>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

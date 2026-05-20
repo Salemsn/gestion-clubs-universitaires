@@ -1,0 +1,122 @@
+@model club.Models.Feedback
+@{
+    ViewData["Title"] = "Envoyer un feedback";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white py-3">
+                <h4 class="mb-0"><i class="bi bi-chat-square-text me-2"></i>Envoyer un feedback</h4>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Envoyer" method="post" id="formFeedback">
+                    @Html.AntiForgeryToken()
+
+                    @* Type de feedback *@
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Type de feedback</label>
+                        <select asp-for="Type" class="form-select" id="selectType">
+                            <option value="general">Général</option>
+                            <option value="club">Sur un club</option>
+                            <option value="evenement">Sur un événement</option>
+                        </select>
+                    </div>
+
+                    @* Dropdown clubs (affiché si type = club) *@
+                    <div class="mb-3 d-none" id="zoneClub">
+                        <label asp-for="ClubId" class="form-label fw-semibold">Club concerné</label>
+                        <select asp-for="ClubId" asp-items="ViewBag.Clubs" class="form-select">
+                            <option value="">— Sélectionner un club —</option>
+                        </select>
+                    </div>
+
+                    @* Dropdown événements (affiché si type = evenement) *@
+                    <div class="mb-3 d-none" id="zoneEvenement">
+                        <label asp-for="EvenementId" class="form-label fw-semibold">Événement concerné</label>
+                        <select asp-for="EvenementId" asp-items="ViewBag.Evenements" class="form-select">
+                            <option value="">— Sélectionner un événement —</option>
+                        </select>
+                    </div>
+
+                    @* Message *@
+                    <div class="mb-3">
+                        <label asp-for="Message" class="form-label fw-semibold">Votre message</label>
+                        <textarea asp-for="Message" class="form-control" rows="5"
+                                  placeholder="Décrivez votre expérience, suggestion ou remarque…"></textarea>
+                        <span asp-validation-for="Message" class="text-danger small"></span>
+                    </div>
+
+                    @* Note en étoiles *@
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Note</label>
+                        <div class="d-flex gap-2 align-items-center" id="etoiles">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                <i class="bi bi-star etoile fs-2 text-warning"
+                                   style="cursor:pointer;"
+                                   data-valeur="@i"></i>
+                            }
+                        </div>
+                        <input type="hidden" asp-for="Note" id="noteInput" value="5" />
+                        <span asp-validation-for="Note" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send me-2"></i>Envoyer
+                        </button>
+                        <a asp-action="MesFeedbacks" class="btn btn-outline-secondary">Annuler</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    // Affichage conditionnel des dropdowns
+    const selectType = document.getElementById('selectType');
+    const zoneClub = document.getElementById('zoneClub');
+    const zoneEvt = document.getElementById('zoneEvenement');
+
+    function majZones() {
+        zoneClub.classList.toggle('d-none', selectType.value !== 'club');
+        zoneEvt.classList.toggle('d-none', selectType.value !== 'evenement');
+    }
+    selectType.addEventListener('change', majZones);
+    majZones();
+
+    // Étoiles cliquables
+    const etoiles = document.querySelectorAll('.etoile');
+    const noteInput = document.getElementById('noteInput');
+
+    function majEtoiles(valeur) {
+        etoiles.forEach(function (e) {
+            const v = parseInt(e.dataset.valeur);
+            e.classList.toggle('bi-star-fill', v <= valeur);
+            e.classList.toggle('bi-star', v > valeur);
+        });
+    }
+
+    // Initialisation à 5 étoiles
+    majEtoiles(5);
+
+    etoiles.forEach(function (e) {
+        e.addEventListener('click', function () {
+            const v = parseInt(this.dataset.valeur);
+            noteInput.value = v;
+            majEtoiles(v);
+        });
+        e.addEventListener('mouseover', function () {
+            majEtoiles(parseInt(this.dataset.valeur));
+        });
+        e.addEventListener('mouseout', function () {
+            majEtoiles(parseInt(noteInput.value));
+        });
+    });
+})();
+</script>
+}

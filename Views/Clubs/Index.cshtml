@@ -1,0 +1,140 @@
+@model IEnumerable<club.Models.Club>
+@using club.Models
+@{
+    ViewData["Title"] = "Clubs";
+    var mesClubs = ViewBag.MesClubs as HashSet<int> ?? new HashSet<int>();
+    var feedbacksParClub = ViewBag.FeedbacksParClub as Dictionary<int, List<club.Models.Feedback>>
+        ?? new Dictionary<int, List<club.Models.Feedback>>();
+}
+
+@* ── En-tête ── *@
+<div class="page-header d-flex justify-content-between align-items-center card">
+    <div>
+        <h1><i class="bi bi-people-fill me-2"></i>Clubs étudiants</h1>
+        <p class="mb-0 opacity-75">Rejoignez une communauté qui vous ressemble</p>
+    </div>
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="Creer" class="btn btn-light fw-semibold px-4">
+            <i class="bi bi-plus-lg me-1"></i>Nouveau club
+        </a>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card p-5 text-center">
+        <i class="bi bi-people fs-1 text-muted mb-3 d-block"></i>
+        <p class="text-muted">Aucun club pour le moment.</p>
+    </div>
+}
+else
+{
+    <div class="mb-4">
+        <div class="input-group">
+            <span class="input-group-text bg-white border-end-0" style="border-radius:12px 0 0 12px;border:2px solid #e0e0e0;">
+                <i class="bi bi-search text-muted"></i>
+            </span>
+            <input type="text" id="rechercheClub"
+                   class="form-control border-start-0"
+                   style="border-radius:0 12px 12px 0;border:2px solid #e0e0e0;border-left:none;"
+                   placeholder="Rechercher un club…" autocomplete="off" />
+        </div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+        @foreach (var club in Model)
+        {
+            feedbacksParClub.TryGetValue(club.Id, out var fbClub);
+            fbClub ??= new List<club.Models.Feedback>();
+            var nbAvis      = fbClub.Count;
+            var noteMoyenne = nbAvis > 0 ? fbClub.Average(f => f.Note) : 0.0;
+            var derniers    = fbClub.OrderByDescending(f => f.DateEnvoi).Take(2).ToList();
+            var estMembre   = mesClubs.Contains(club.Id);
+
+            <div class="col carte-club" data-nom="@club.Nom.ToLower()">
+                <div class="card h-100 d-flex flex-column">
+                    @* Bande colorée en haut *@
+                    <div style="height:6px;background:linear-gradient(135deg,#6C63FF,#3ECFCF);"></div>
+                    <div class="card-body flex-grow-1 p-4">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title fw-bold mb-0">@club.Nom</h5>
+                            @if (estMembre)
+                            {
+                                <span class="badge" style="background:linear-gradient(135deg,#6C63FF,#3ECFCF);">
+                                    <i class="bi bi-check-circle me-1"></i>Membre
+                                </span>
+                            }
+                        </div>
+                        <p class="card-text text-muted small mb-3">
+                            @(string.IsNullOrEmpty(club.Description) ? "Aucune description." : club.Description)
+                        </p>
+                        <p class="mb-2">
+                            <span class="badge bg-light text-dark border">
+                                <i class="bi bi-people me-1" style="color:var(--primary);"></i>
+                                @club.Membres.Count membre(s)
+                            </span>
+                        </p>
+
+                        @if (nbAvis > 0)
+                        {
+                            <hr class="my-3" />
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <span class="text-warning">
+                                    @for (int s = 1; s <= 5; s++)
+                                    {
+                                        <i class="bi @(s <= Math.Round(noteMoyenne) ? "bi-star-fill" : "bi-star") small"></i>
+                                    }
+                                </span>
+                                <span class="fw-semibold small">@noteMoyenne.ToString("0.0")/5</span>
+                                <a asp-action="Details" asp-route-id="@club.Id"
+                                   class="ms-auto text-decoration-none small" style="color:var(--primary);">
+                                    @nbAvis avis →
+                                </a>
+                            </div>
+                            @foreach (var fb in derniers)
+                            {
+                                <div class="rounded-3 px-3 py-2 mb-1 small" style="background:#f8f9ff;">
+                                    <span class="fw-semibold">@fb.Utilisateur.Prenom @fb.Utilisateur.Nom</span>
+                                    <span class="text-muted ms-1">· @fb.DateEnvoi.ToString("dd/MM/yyyy")</span>
+                                    <div class="text-truncate text-muted fst-italic" style="max-width:220px;">
+                                        "@fb.Message"
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                    <div class="card-footer bg-transparent border-0 p-4 pt-0 d-flex gap-2">
+                        <a asp-action="Details" asp-route-id="@club.Id" class="btn btn-primary flex-grow-1">
+                            <i class="bi bi-eye me-1"></i>Voir le club
+                        </a>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <a asp-action="Modifier" asp-route-id="@club.Id" class="btn btn-outline-secondary">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form asp-action="Supprimer" asp-route-id="@club.Id" method="post"
+                                  onsubmit="return confirm('Supprimer ce club ?')">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-danger">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+<script>
+    document.getElementById('rechercheClub').addEventListener('input', function () {
+        var val = this.value.toLowerCase();
+        document.querySelectorAll('.carte-club').forEach(function (el) {
+            el.style.display = el.dataset.nom.includes(val) ? '' : 'none';
+        });
+    });
+</script>
+}
